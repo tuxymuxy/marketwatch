@@ -57,6 +57,7 @@ interface ItemChangeData {
 
 const changePercentages = ref<Record<string, ItemChangeData>>({})
 const loading = ref(true)
+  let firstLoad = true
 
 const items = [
   { name: 'Bowie Knife | Autotronic (Battle Scarred)', id: '176263325' },
@@ -66,22 +67,29 @@ const items = [
 const itemIds = computed(() => items.map(item => item.id))
 
 async function fetchChangePercentages() {
-  loading.value = true;
+    if (firstLoad) loading.value = true
   try {
     const response = await fetch('https://randomskibidisteamapi.tuxy.dev/changepercentages');
-    
-    if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     
     const data = await response.json() as Record<string, ItemChangeData>;
-    
-    changePercentages.value = data;
-    
+
+    // Update existing keys instead of replacing the object
+    for (const [id, itemData] of Object.entries(data)) {
+      changePercentages.value[id] = itemData;
+    }
+
+    // Remove any keys that no longer exist
+    for (const key of Object.keys(changePercentages.value)) {
+      if (!(key in data)) delete changePercentages.value[key];
+    }
   } catch (e) {
     console.error("Error fetching change percentages:", e);
   } finally {
-    loading.value = false;
+      if (firstLoad) {
+        loading.value = false
+        firstLoad = false
+      }
   }
 }
 
